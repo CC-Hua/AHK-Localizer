@@ -50,7 +50,7 @@ AHK_Localizer_App/
 
 ### 方式一：直接下载发布包
 
-下载 Releases 中的 `AHK汉化一体化桌面应用.zip`，解压后双击 `AutoHotkey汉化工具.exe`。
+下载 Releases 中的 `AHK-Localizer-v1.0.0.zip`，解压后双击 `AutoHotkey汉化工具.exe`。
 
 ### 方式二：从源码运行
 
