@@ -1,0 +1,12 @@
+* text=auto
+
+*.py    text eol=lf
+*.md    text eol=lf
+*.txt   text eol=crlf
+*.bat   text eol=crlf
+*.ahk   text eol=crlf
+
+# 二进制资源
+*.exe   binary
+*.ico   binary
+*.png   binary

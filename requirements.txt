@@ -1,0 +1,3 @@
+# 程序本身仅使用 Python 标准库（tkinter / hashlib / shutil / threading / queue / pathlib）
+# 这里只有"构建独立 exe"所需的依赖；仅源码运行 python app.py 可不装。
+pyinstaller>=6.0,<7

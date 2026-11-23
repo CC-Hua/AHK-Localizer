@@ -1,0 +1,4 @@
+Compiler__Ahk2Exe.exe|Compiler\Ahk2Exe.exe
+UX__AutoHotkeyUX.exe|UX\AutoHotkeyUX.exe
+v1.1.37.01__AutoHotkeyU64.exe|v1.1.37.01\AutoHotkeyU64.exe
+v2__AutoHotkey64.exe|v2\AutoHotkey64.exe

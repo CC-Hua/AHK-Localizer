@@ -1,0 +1,21 @@
+# 运行时/构建生成目录
+__pycache__/
+*.py[cod]
+*.spec
+build/
+dist/
+
+# 原版备份（含第三方二进制，由用户首次使用时在本程序内生成，不入库）
+backup/
+
+# 打包产物
+*.zip
+*.7z
+
+# 编辑器 / 系统
+.vscode/
+.idea/
+*.log
+Thumbs.db
+Desktop.ini
+.DS_Store

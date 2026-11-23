@@ -1,0 +1,7 @@
+UX\ui-dash.ahk
+UX\ui-editor.ahk
+UX\ui-launcherconfig.ahk
+UX\ui-newscript.ahk
+UX\ui-setup.ahk
+UX\ui-uninstall.ahk
+UX\WindowSpy.ahk
