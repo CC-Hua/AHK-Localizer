@@ -51,8 +51,8 @@ class NewScriptGui extends AutoHotkeyUxGui {
         this.AddIconButton('vDefaults r1 w28 xm y' y + h + this.MarginY, DefaultsIcon, "&Defaults")
         .OnEvent('Click', 'ChangeDefaults')
         
-        this.AddButton('vCreate yp w75 x150', "&Create").OnEvent('Click', 'Confirm')
-        this.AddButton('vEdit Default yp wp xm+225', "&Edit").OnEvent('Click', 'Confirm')
+        this.AddButton('vCreate yp w75 x150', "&创建").OnEvent('Click', 'Confirm')
+        this.AddButton('vEdit Default yp wp xm+225', "&编辑").OnEvent('Click', 'Confirm')
         if ConfigRead('New', 'DefaultButton', 'Edit') = 'Create'
             this['Create'].Opt('Default')
         

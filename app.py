@@ -68,7 +68,7 @@ def _round_rect(canvas, x1, y1, x2, y2, r=10, **kw):
     return canvas.create_polygon(pts, smooth=True, **kw)
 
 
-def _card(parent, title, subtitle, color, symbol, command, width=252, height=82):
+def _card(parent, title, subtitle, color, symbol, command, width=214, height=76):
     """截图的卡片式按钮：彩色圆角图标 + 粗体标题 + 灰色副标题。"""
     c = tk.Canvas(parent, width=width, height=height, bg="white",
                   highlightthickness=1, highlightbackground="#E3E6EA", cursor="hand2")
@@ -173,8 +173,7 @@ class App:
         style.configure("TButton", font=self.FONT, padding=5)
         style.configure("TLabel", font=self.FONT)
         style.configure("TEntry", font=self.FONT)
-        style.configure("Treeview", font=self.FONT, rowheight=26)
-        style.configure("Treeview.Heading", font=self.FONT_BOLD)
+        style.configure("Target.TEntry", font=("Microsoft YaHei UI", 13))
 
         self.target = tk.StringVar(value=DEFAULT_TARGET)
         self.msgq = queue.Queue()
@@ -187,13 +186,12 @@ class App:
         target = Path(self.target.get().strip())
         if not target.is_dir() or _score_install(target) == 0:
             self.logline("[定位] 默认目录无效或不完整，自动扫描安装目录…")
-            if self.auto_locate(silent=True):
-                self.logline("[提示] 注入前会检查备份；请先点 [1 一键备份] 生成备份")
-                return
-            self.logline("[定位] 自动扫描未找到，请手动选择目录")
+            if not self.auto_locate(silent=True):
+                self.logline("[定位] 自动扫描未找到，请手动选择目录")
+                self.log_overview()
             return
         self.logline(f"[定位] 默认目录有效：{self.target.get()}")
-        self.logline("[提示] 注入前会检查备份；请先点 [1 一键备份] 生成备份")
+        self.log_overview()
 
     def _build_ui(self):
         # 画布整体浅灰背景，贴近截图风格
@@ -201,12 +199,7 @@ class App:
 
         # ---- 顶部：标题 + 副标题 + 目标目录 ----
         top = tk.Frame(self.root, bg="#F4F6F9")
-        top.pack(side="top", fill="x", padx=16, pady=(14, 6))
-        # 信息图标
-        ico = tk.Canvas(top, width=22, height=22, bg="#F4F6F9", highlightthickness=0)
-        ico.create_oval(2, 2, 20, 20, fill="#2E86DE", outline="")
-        ico.create_text(11, 12, text="i", fill="white", font=("Georgia", 12, "italic", "bold"))
-        ico.pack(side="left", anchor="n", pady=(2, 0))
+        top.pack(side="top", fill="x", padx=14, pady=(10, 4))
         ttl = tk.Frame(top, bg="#F4F6F9")
         ttl.pack(side="left", fill="x", expand=True)
         tk.Label(ttl, text="AutoHotkey 汉化一体化工具", bg="#F4F6F9",
@@ -214,16 +207,9 @@ class App:
         tk.Label(ttl, text="扁平化控制面板 · 一键完成备份 / 注入 / 回滚 / 校验",
                  bg="#F4F6F9", font=self.FONT, fg="#7A8494").pack(anchor="w", pady=(2, 0))
 
-        dirrow = tk.Frame(self.root, bg="#F4F6F9")
-        dirrow.pack(side="top", fill="x", padx=16, pady=(2, 8))
-        tk.Label(dirrow, text="目标目录：", bg="#F4F6F9", font=self.FONT).pack(side="left")
-        ttk.Entry(dirrow, textvariable=self.target, width=66).pack(side="left", padx=(4, 6))
-        ttk.Button(dirrow, text="自动定位", command=self.auto_locate).pack(side="left")
-        ttk.Button(dirrow, text="选择目录…", command=self.choose_target).pack(side="left", padx=(6, 0))
-
         # ---- 卡片式操作区：2×2 大按钮 ----
         cards = tk.Frame(self.root, bg="#F4F6F9")
-        cards.pack(side="top", fill="x", padx=16, pady=(0, 8))
+        cards.pack(side="top", fill="x", padx=14, pady=(10, 8))
         specs = [
             ("1 一键备份", "保存原版，可随时回滚", "#2E86DE", "⬇", "backup"),
             ("2 一键注入", "写入汉化，注入前查备份", "#27AE60", "✓", "inject"),
@@ -233,47 +219,49 @@ class App:
         for idx, (t, s, col, sym, act) in enumerate(specs):
             _card(cards, t, s, col, sym,
                   lambda a=act: self.run_action(a)).grid(row=idx // 2, column=idx % 2,
-                                                        padx=(0, 12) if idx % 2 == 0 else (0, 0),
-                                                        pady=(0, 12))
+                                                        sticky="ew",
+                                                        padx=(0, 10) if idx % 2 == 0 else (0, 0),
+                                                        pady=(0, 8))
+        cards.columnconfigure(0, weight=1)
+        cards.columnconfigure(1, weight=1)
 
-        # ---- 受控文件列表（30 个文件，可滚动）----
-        mid = tk.Frame(self.root, bg="#F4F6F9")
-        mid.pack(side="top", fill="both", expand=True, padx=16, pady=(0, 6))
-        tk.Label(mid, text="受控文件（30 项：GUI 脚本 + 托盘菜单）", bg="#F4F6F9",
-                 font=self.FONT_BOLD, fg="#1F2937").pack(anchor="w", pady=(0, 3))
-        lf = tk.Frame(mid, bg="white")
-        lf.pack(fill="both", expand=True)
-        cols = ("模块", "目标路径", "备份", "汉化源", "状态")
-        self.tree = ttk.Treeview(lf, columns=cols, show="headings", height=10)
-        widths = {"模块": 92, "目标路径": 470, "备份": 62, "汉化源": 76, "状态": 84}
-        for c in cols:
-            self.tree.heading(c, text=c)
-            self.tree.column(c, width=widths[c], anchor="center" if c != "目标路径" else "w")
-        self.tree.pack(side="left", fill="both", expand=True)
-        sb = ttk.Scrollbar(lf, command=self.tree.yview)
-        sb.pack(side="right", fill="y")
-        self.tree.configure(yscrollcommand=sb.set)
+        # ---- 目标目录：卡片下方，与卡片同宽 ----
+        dirrow = tk.Frame(self.root, bg="#F4F6F9")
+        dirrow.pack(side="top", fill="x", padx=14, pady=(2, 4))
+        tk.Label(dirrow, text="目标目录：", bg="#F4F6F9",
+                 font=("Microsoft YaHei UI", 13, "bold")).grid(row=0, column=0, sticky="w")
+        ttk.Entry(dirrow, textvariable=self.target, style="Target.TEntry").grid(row=0, column=1, sticky="ew", padx=(4, 0), ipady=3)
+        dirrow.columnconfigure(1, weight=1)
 
-        # ---- 状态栏：状态文字 + 功能按钮 + 关于 ----
+        # ---- 功能按钮行：目标目录下方，四等分与卡片同宽 ----
+        btnrow = tk.Frame(self.root, bg="#F4F6F9")
+        btnrow.pack(side="top", fill="x", padx=14, pady=(2, 2))
+        for i, (txt, cmd) in enumerate([
+            ("刷新日志", self.log_overview), ("关于", self.show_about),
+            ("自动定位", self.auto_locate), ("选择目录…", self.choose_target),
+        ]):
+            ttk.Button(btnrow, text=txt, command=cmd).grid(
+                row=0, column=i, sticky="ew", padx=(0, 6) if i < 3 else (0, 0))
+            btnrow.columnconfigure(i, weight=1)
+
+        # ---- 状态文字：按钮行下方 ----
         status = tk.Frame(self.root, bg="#F4F6F9")
-        status.pack(side="top", fill="x", padx=16, pady=(2, 6))
+        status.pack(side="top", fill="x", padx=14, pady=(0, 4))
         self.status_var = tk.StringVar(value="状态：就绪，请点击上方操作")
         tk.Label(status, textvariable=self.status_var, bg="#F4F6F9",
                  font=self.FONT, fg="#4B5563").pack(side="left")
-        ttk.Button(status, text="5 状态", command=lambda: self.run_action("status")).pack(side="right", padx=(6, 0))
-        ttk.Button(status, text="刷新列表", command=self.refresh_all).pack(side="right", padx=(6, 0))
-        ttk.Button(status, text="关于", width=8, command=self.show_about).pack(side="right")
 
-        # ---- 底部：深色日志区 ----
+        # ---- 主区域：深色日志区（占满剩余空间，显示概览/详情/报告）----
         bottom = tk.Frame(self.root, bg="#F4F6F9")
-        bottom.pack(side="bottom", fill="x", padx=16, pady=(0, 2))
-        tk.Label(bottom, text="日志", bg="#F4F6F9", font=self.FONT_BOLD, fg="#1F2937").pack(anchor="w")
+        bottom.pack(side="top", fill="both", expand=True, padx=14, pady=(0, 2))
+        tk.Label(bottom, text="日志（初始化概览 / 执行详情 / 结果报告）", bg="#F4F6F9",
+                 font=self.FONT_BOLD, fg="#1F2937").pack(anchor="w")
         logbox = tk.Frame(bottom, bg="#20242B")
-        logbox.pack(fill="x")
-        self.log = tk.Text(logbox, height=7, wrap="none", font=("Consolas", 10),
+        logbox.pack(fill="both", expand=True)
+        self.log = tk.Text(logbox, width=56, height=20, wrap="none", font=("Consolas", 11),
                            bg="#20242B", fg="#D7DEE8", insertbackground="#D7DEE8",
                            relief="flat", borderwidth=0)
-        self.log.pack(fill="x", side="left", expand=True, padx=(8, 0), pady=6)
+        self.log.pack(fill="both", side="left", expand=True, padx=(8, 0), pady=6)
         lsb = tk.Scrollbar(logbox, command=self.log.yview)
         lsb.pack(fill="y", side="right")
         self.log.configure(yscrollcommand=lsb.set)
@@ -282,17 +270,15 @@ class App:
         tk.Label(self.root, text="v1.0.2", bg="#F4F6F9", fg="#9AA3B0",
                  font=("Microsoft YaHei UI", 9)).pack(side="bottom", anchor="e", padx=18, pady=(0, 6))
 
-        self.refresh_all()
-
         # ---- 按内容自适应窗口大小 ----
         self.root.update_idletasks()
-        need_w = self.root.winfo_reqwidth() + 16
+        need_w = self.root.winfo_reqwidth() + 12
         need_h = self.root.winfo_reqheight() + 8
         sw, sh = self.root.winfo_screenwidth(), self.root.winfo_screenheight()
-        w = min(max(need_w, 940), sw - 40)
-        h = min(max(need_h, 700), sh - 60)
+        w = min(max(need_w, 470), sw - 40)
+        h = min(max(need_h, 540), sh - 60)
         self.root.geometry(f"{w}x{h}+{(sw-w)//2}+{(sh-h)//2}")
-        self.root.minsize(min(w, 940), min(h, 700))
+        self.root.minsize(min(w, 470), min(h, 540))
 
     # ---------- helpers ----------
     def show_about(self):
@@ -380,7 +366,7 @@ class App:
             self.logline(f"[定位] 找到 {len(results)} 个候选，已选 {best}（命中 {score} 项）；其他：{others}")
         else:
             self.logline(f"[定位] 已定位 AutoHotkey 安装目录：{best}（命中 {score} 项）")
-        self.refresh_all()
+        self.log_overview()
         return True
 
     def choose_target(self):
@@ -388,7 +374,7 @@ class App:
         if d:
             self.target.set(os.path.normpath(d))
             self.logline(f"[目标] 已切换为：{self.target.get()}")
-            self.refresh_all()
+            self.log_overview()
 
     def logline(self, text):
         self.msgq.put(str(text))
@@ -412,9 +398,9 @@ class App:
     def _backup_map(self, m: Module, rel: str) -> Path:
         return m.backup_dir / rel
 
-    def _src_in_res(self, m: Module, src_name: str) -> Path:
+    def _src_in_res(self, m: Module, src_name: str, rel: str) -> Path:
         if m.key == "gui":
-            return m.res_dir / "localized" / "UX" / src_name
+            return m.res_dir / "localized" / rel   # 用完整相对路径，保留 inc\ 子目录
         return m.res_dir / "patched" / src_name
 
     # ---------- 统一操作：一次作用于两个模块 ----------
@@ -445,13 +431,12 @@ class App:
 
         def worker():
             names = {"backup": "备份", "inject": "注入", "rollback": "回滚",
-                     "verify": "校验", "status": "状态"}
+                     "verify": "校验"}
             totals = {}
             try:
                 for m in MODULES:
                     r = {"backup": self.do_backup, "inject": self.do_inject,
-                         "rollback": self.do_rollback, "verify": self.do_verify,
-                         "status": self.do_status}[action](m, target)
+                         "rollback": self.do_rollback, "verify": self.do_verify}[action](m, target)
                     if isinstance(r, dict):
                         for k, v in r.items():
                             totals[k] = totals.get(k, 0) + v
@@ -462,7 +447,7 @@ class App:
             except Exception as e:
                 self.logline(f"[异常] {action} 失败：{e}")
             finally:
-                self.root.after(0, self.refresh_all)
+                self.root.after(0, self.log_overview)
 
         threading.Thread(target=worker, daemon=True).start()
 
@@ -491,7 +476,7 @@ class App:
             return {"注入": 0, "阻止": len(nobk)}
         ok = fail = 0
         for src_name, rel in self.items(m):
-            s, d = self._src_in_res(m, src_name), target / rel
+            s, d = self._src_in_res(m, src_name, rel), target / rel
             if not s.exists():
                 self.logline(f"[缺失] 汉化源：{src_name}"); fail += 1; continue
             d.parent.mkdir(parents=True, exist_ok=True)
@@ -526,7 +511,7 @@ class App:
         self.logline(f"\n===== [{m.label}] 校验 =====")
         cnt = {"原版": 0, "汉化": 0, "其他": 0, "缺失": 0}
         for src_name, rel in self.items(m):
-            t, b, s = target / rel, self._backup_map(m, rel), self._src_in_res(m, src_name)
+            t, b, s = target / rel, self._backup_map(m, rel), self._src_in_res(m, src_name, rel)
             if not t.exists():
                 self.logline(f"[缺失] 目标：{rel}"); cnt["缺失"] += 1; continue
             if not b.exists():
@@ -545,37 +530,35 @@ class App:
         self.logline("汇总：原版 {原版}，汉化 {汉化}，其他 {其他}，缺失 {缺失}".format(**cnt))
         return cnt
 
-    def do_status(self, m, target):
-        self.logline(f"\n===== [{m.label}] 状态 =====")
-        n = 0
-        for src_name, rel in self.items(m):
-            b = "是" if self._backup_map(m, rel).exists() else "否"
-            l = "是" if self._src_in_res(m, src_name).exists() else "否"
-            self.logline(f"{rel}    备份={b}    汉化源={l}")
-            n += 1
-        return {"文件": n}
-
-    def refresh_all(self):
-        for row in self.tree.get_children():
-            self.tree.delete(row)
+    def log_overview(self):
+        """在日志窗口输出概览：定位、提示、备份状态、汉化源状态、安装目录汉化状态。"""
         target = Path(self.target.get().strip())
-        for m in MODULES:
-            for src_name, rel in self.items(m):
-                b = "✓" if self._backup_map(m, rel).exists() else "—"
-                l = "✓" if self._src_in_res(m, src_name).exists() else "—"
-                state = "—"
-                t = target / rel
-                if t.exists() and self._backup_map(m, rel).exists():
-                    try:
-                        if sha256(t) == sha256(self._backup_map(m, rel)):
-                            state = "原版"
-                        elif sha256(t) == sha256(self._src_in_res(m, src_name)):
-                            state = "汉化"
-                        else:
-                            state = "其他"
-                    except Exception:
-                        state = "读取失败"
-                self.tree.insert("", "end", values=(m.label, rel, b, l, state))
+        pairs = [(m, src, rel) for m in MODULES for src, rel in self.items(m)]
+        n = len(pairs)
+        nbk = sum(1 for m, src, rel in pairs if self._backup_map(m, rel).exists())
+        nsrc = sum(1 for m, src, rel in pairs if self._src_in_res(m, src, rel).exists())
+        cnt = {"原版": 0, "汉化": 0, "其他": 0, "缺失": 0}
+        for m, src, rel in pairs:
+            t = target / rel
+            b, s = self._backup_map(m, rel), self._src_in_res(m, src, rel)
+            if not t.exists():
+                cnt["缺失"] += 1
+                continue
+            try:
+                if b.exists() and sha256(t) == sha256(b):
+                    cnt["原版"] += 1
+                elif s.exists() and sha256(t) == sha256(s):
+                    cnt["汉化"] += 1
+                else:
+                    cnt["其他"] += 1
+            except OSError:
+                cnt["其他"] += 1
+        self.logline(f"[定位] 目标目录：{target}（命中 {_score_install(target)} 项）")
+        self.logline("[提示] 注入前会检查备份；请先点 [1 一键备份] 生成备份")
+        self.logline(f"[备份状态] 已备份 {nbk}/{n}，缺备份 {n - nbk}")
+        self.logline(f"[汉化源状态] 已就绪 {nsrc}/{n}，缺失 {n - nsrc}")
+        self.logline(f"[安装目录汉化状态] 原版 {cnt['原版']}，汉化 {cnt['汉化']}，"
+                     f"其他 {cnt['其他']}，缺失 {cnt['缺失']}")
 
 
 def main():

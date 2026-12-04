@@ -33,17 +33,17 @@ class AutoHotkeyDashGui extends AutoHotkeyUxGui {
         addIcon(p*) =>(IL_Add(il, p*), IL_Add(il2, p*))
         
         lv.Add("Icon" addIcon(A_AhkPath, 2)
-            , "New script", "创建脚本或管理模板")
+            , "新建脚本", "创建脚本或管理模板")
         lv.Add("Icon" addIcon("imageres.dll", -111)
-            , "Compile", "打开 Ahk2Exe - 将 .ahk 转换为 .exe")
+            , "编译", "打开 Ahk2Exe - 将 .ahk 转换为 .exe")
         lv.Add("Icon" addIcon("imageres.dll", -99)
-            , "Help files (F1)")
+            , "帮助文件(F1)")
         lv.Add("Icon" addIcon(A_ScriptDir '\inc\spy.ico', 1)
-            , "Window spy")
+            , "窗口探测器")
         lv.Add("Icon" addIcon("imageres.dll", -116)
-            , "Launch settings", "配置 .ahk 文件的打开方式")
+            , "启动设置", "配置 .ahk 文件的打开方式")
         lv.Add("Icon" addIcon("notepad.exe", 1)
-            , "Editor settings", "设置默认的脚本编辑器")
+            , "编辑器设置", "设置默认的脚本编辑器")
         ; lv.Add("Icon" addIcon("mmc.exe")
         ;     , "Maintenance", "Repair settings or add/remove versions")
         ; lv.Add(, "Auto-start", "Run scripts automatically at logon")
@@ -133,19 +133,19 @@ class AutoHotkeyDashGui extends AutoHotkeyUxGui {
     
     ItemClicked(lv, item) {
         switch item && RegExReplace(lv.GetText(item), ' .*') {
-        case "New":
+        case "新建脚本":
             NewScriptGui.Show()
-        case "Compile":
+        case "编译":
             if WinExist("Ahk2Exe ahk_class AutoHotkeyGUI")
                 WinActivate
             else if FileExist(ROOT_DIR '\Compiler\Ahk2Exe.exe')
                 Run '"' ROOT_DIR '\Compiler\Ahk2Exe.exe"'
             else
                 Run Format('"{1}" /script "{2}\install-ahk2exe.ahk"', A_AhkPath, A_ScriptDir)
-        case "Help":
+        case "帮助文件(F1)":
             lv.GetItemPos(item, &x, &y,, &h)
             ShowHelpFile(x, y + h)
-        case "Window":
+        case "窗口探测器":
             try {
                 Run '"' A_MyDocuments '\AutoHotkey\WindowSpy.ahk"'
                 return
@@ -155,9 +155,9 @@ class AutoHotkeyDashGui extends AutoHotkeyUxGui {
             SendMessage WM_COMMAND, AHK_FILE_WINDOWSPY, 0, A_ScriptHwnd
             if WinWait("Window Spy ahk_class AutoHotkeyGUI",, 1)
                 WinActivate
-        case "Launch":
+        case "启动设置":
             LauncherConfigGui.Show()
-        case "Editor":
+        case "编辑器设置":
             DefaultEditorGui.Show()
         }
     }
