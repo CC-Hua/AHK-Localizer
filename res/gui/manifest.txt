@@ -5,3 +5,13 @@ UX\ui-newscript.ahk
 UX\ui-setup.ahk
 UX\ui-uninstall.ahk
 UX\WindowSpy.ahk
+UX\install-ahk2exe.ahk
+UX\install-version.ahk
+UX\install.ahk
+UX\launcher.ahk
+UX\reload-v1.ahk
+UX\reset-assoc.ahk
+UX\inc\EnableUIAccess.ahk
+UX\inc\HashFile.ahk
+UX\inc\launcher-common.ahk
+UX\inc\identify.ahk

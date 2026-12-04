@@ -5,3 +5,9 @@ v2__AutoHotkey.exe|v2\AutoHotkey.exe
 v2__AutoHotkey64_UIA.exe|v2\AutoHotkey64_UIA.exe
 v2__AutoHotkey32.exe|v2\AutoHotkey32.exe
 v2__AutoHotkey32_UIA.exe|v2\AutoHotkey32_UIA.exe
+v1.1.37.02__AutoHotkeyU64.exe|v1.1.37.02\AutoHotkeyU64.exe
+v1.1.37.02__AutoHotkeyU64_UIA.exe|v1.1.37.02\AutoHotkeyU64_UIA.exe
+v1.1.37.02__AutoHotkeyU32.exe|v1.1.37.02\AutoHotkeyU32.exe
+v1.1.37.02__AutoHotkeyU32_UIA.exe|v1.1.37.02\AutoHotkeyU32_UIA.exe
+v1.1.37.02__AutoHotkeyA32.exe|v1.1.37.02\AutoHotkeyA32.exe
+v1.1.37.02__AutoHotkeyA32_UIA.exe|v1.1.37.02\AutoHotkeyA32_UIA.exe

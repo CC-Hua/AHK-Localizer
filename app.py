@@ -56,7 +56,32 @@ def parse_manifest(path: Path):
 
 # 受控文件清单（用于判断某目录是否为 AHK 安装目录，并按命中数打分）
 _MARKERS = ["UX\\AutoHotkeyUX.exe", "v2\\AutoHotkey64.exe", "Compiler\\Ahk2Exe.exe",
-            "v2\\AutoHotkey32.exe", "v2\\AutoHotkey64_UIA.exe"]
+            "v2\\AutoHotkey32.exe", "v2\\AutoHotkey64_UIA.exe",
+            "v1.1.37.02\\AutoHotkeyU64.exe", "v1.1.37.02\\AutoHotkeyU32.exe"]
+
+
+def _round_rect(canvas, x1, y1, x2, y2, r=10, **kw):
+    """在 Canvas 上绘制圆角矩形（用平滑多边形近似）。"""
+    pts = [x1+r, y1, x2-r, y1, x2, y1, x2, y1+r,
+           x2, y2-r, x2, y2, x2-r, y2, x1+r, y2,
+           x1, y2, x1, y2-r, x1, y1+r, x1, y1]
+    return canvas.create_polygon(pts, smooth=True, **kw)
+
+
+def _card(parent, title, subtitle, color, symbol, command, width=252, height=82):
+    """截图的卡片式按钮：彩色圆角图标 + 粗体标题 + 灰色副标题。"""
+    c = tk.Canvas(parent, width=width, height=height, bg="white",
+                  highlightthickness=1, highlightbackground="#E3E6EA", cursor="hand2")
+    _round_rect(c, 2, 2, width-2, height-2, r=11, fill="white", outline="")
+    _round_rect(c, 15, 17, 65, 67, r=13, fill=color, outline="")
+    c.create_text(40, 42, text=symbol, fill="white",
+                  font=("Segoe UI Symbol", 23, "bold"))
+    c.create_text(79, 32, text=title, anchor="w", fill="#1F2937",
+                  font=("Microsoft YaHei UI", 12, "bold"))
+    c.create_text(79, 55, text=subtitle, anchor="w", fill="#8A94A3",
+                  font=("Microsoft YaHei UI", 9))
+    c.bind("<Button-1>", lambda e: command())
+    return c
 
 
 def _score_install(d: Path) -> int:
@@ -163,76 +188,111 @@ class App:
         if not target.is_dir() or _score_install(target) == 0:
             self.logline("[定位] 默认目录无效或不完整，自动扫描安装目录…")
             if self.auto_locate(silent=True):
-                self.logline("[提示] 注入前会检查备份；请先点 [1 备份] 生成备份")
+                self.logline("[提示] 注入前会检查备份；请先点 [1 一键备份] 生成备份")
                 return
             self.logline("[定位] 自动扫描未找到，请手动选择目录")
             return
         self.logline(f"[定位] 默认目录有效：{self.target.get()}")
-        self.logline("[提示] 注入前会检查备份；请先点 [1 备份] 生成备份")
+        self.logline("[提示] 注入前会检查备份；请先点 [1 一键备份] 生成备份")
 
     def _build_ui(self):
-        # ---- 顶部：标题、目标目录 ----
-        top = ttk.Frame(self.root, padding=(10, 8))
-        top.pack(side="top", fill="x")
-        ttk.Label(top, text="AutoHotkey 汉化一体化工具", font=self.FONT_TITLE).pack(anchor="w")
-        ttk.Label(top, text="GUI 脚本汉化 + 托盘菜单汉化｜已合并为单一页面，一次操作同时处理全部文件",
-                  foreground="#555").pack(anchor="w", pady=(2, 6))
-        row = ttk.Frame(top)
-        row.pack(fill="x")
-        ttk.Label(row, text="目标目录：").pack(side="left")
-        ttk.Entry(row, textvariable=self.target, width=64).pack(side="left", padx=(4, 6))
-        ttk.Button(row, text="自动定位", command=self.auto_locate).pack(side="left")
-        ttk.Button(row, text="选择目录…", command=self.choose_target).pack(side="left", padx=(6, 0))
-        ttk.Label(top, text="提示：操作只写入上面选定的目录；建议先指向测试副本验证。",
-                  foreground="#a00").pack(anchor="w", pady=(6, 0))
+        # 画布整体浅灰背景，贴近截图风格
+        self.root.configure(bg="#F4F6F9")
 
-        # ---- 统一操作栏：一套按钮作用于两个模块 ----
-        act = ttk.Frame(self.root, padding=(10, 6))
-        act.pack(side="top", fill="x")
-        for text, a in [("1 备份", "backup"), ("2 注入", "inject"), ("3 回滚", "rollback"),
-                        ("4 校验", "verify"), ("5 状态", "status")]:
-            ttk.Button(act, text=text, width=10,
-                       command=lambda x=a: self.run_action(x)).pack(side="left", padx=(0, 8))
-        ttk.Label(act, text="以上按钮同时作用于 GUI 脚本与托盘菜单的全部文件",
-                  foreground="#060").pack(side="left", padx=(8, 0))
+        # ---- 顶部：标题 + 副标题 + 目标目录 ----
+        top = tk.Frame(self.root, bg="#F4F6F9")
+        top.pack(side="top", fill="x", padx=16, pady=(14, 6))
+        # 信息图标
+        ico = tk.Canvas(top, width=22, height=22, bg="#F4F6F9", highlightthickness=0)
+        ico.create_oval(2, 2, 20, 20, fill="#2E86DE", outline="")
+        ico.create_text(11, 12, text="i", fill="white", font=("Georgia", 12, "italic", "bold"))
+        ico.pack(side="left", anchor="n", pady=(2, 0))
+        ttl = tk.Frame(top, bg="#F4F6F9")
+        ttl.pack(side="left", fill="x", expand=True)
+        tk.Label(ttl, text="AutoHotkey 汉化一体化工具", bg="#F4F6F9",
+                 font=("Microsoft YaHei UI", 17, "bold"), fg="#1F2937").pack(anchor="w")
+        tk.Label(ttl, text="扁平化控制面板 · 一键完成备份 / 注入 / 回滚 / 校验",
+                 bg="#F4F6F9", font=self.FONT, fg="#7A8494").pack(anchor="w", pady=(2, 0))
 
-        # ---- 底部：日志，以及日志窗口正下方一行右对齐的「关于」 ----
-        bottom = ttk.Frame(self.root, padding=(10, 0, 10, 8))
-        bottom.pack(side="bottom", fill="x")
-        ttk.Label(bottom, text="日志", font=self.FONT_BOLD).pack(anchor="w")
-        logbox = ttk.Frame(bottom)
-        logbox.pack(fill="x")
-        self.log = tk.Text(logbox, height=7, wrap="none", font=("Consolas", 10))
-        self.log.pack(fill="x", side="left", expand=True)
-        sb = ttk.Scrollbar(logbox, command=self.log.yview)
-        sb.pack(fill="y", side="right")
-        self.log.configure(yscrollcommand=sb.set)
-        ttk.Button(bottom, text="关于", width=8,
-                   command=self.show_about).pack(anchor="e", pady=(6, 0))
+        dirrow = tk.Frame(self.root, bg="#F4F6F9")
+        dirrow.pack(side="top", fill="x", padx=16, pady=(2, 8))
+        tk.Label(dirrow, text="目标目录：", bg="#F4F6F9", font=self.FONT).pack(side="left")
+        ttk.Entry(dirrow, textvariable=self.target, width=66).pack(side="left", padx=(4, 6))
+        ttk.Button(dirrow, text="自动定位", command=self.auto_locate).pack(side="left")
+        ttk.Button(dirrow, text="选择目录…", command=self.choose_target).pack(side="left", padx=(6, 0))
 
-        # ---- 中间：合并后的统一文件列表（14 个受控文件全部显示）----
-        mid = ttk.Frame(self.root, padding=(10, 4))
-        mid.pack(side="top", fill="both", expand=True)
-        ttk.Label(mid, text="受控文件（两个模块合并显示）：", font=self.FONT_BOLD).pack(anchor="w", pady=(0, 4))
+        # ---- 卡片式操作区：2×2 大按钮 ----
+        cards = tk.Frame(self.root, bg="#F4F6F9")
+        cards.pack(side="top", fill="x", padx=16, pady=(0, 8))
+        specs = [
+            ("1 一键备份", "保存原版，可随时回滚", "#2E86DE", "⬇", "backup"),
+            ("2 一键注入", "写入汉化，注入前查备份", "#27AE60", "✓", "inject"),
+            ("3 一键回滚", "还原原版，撤销汉化", "#F39C12", "⬆", "rollback"),
+            ("4 一键校验", "比对当前文件状态", "#8E44AD", "◎", "verify"),
+        ]
+        for idx, (t, s, col, sym, act) in enumerate(specs):
+            _card(cards, t, s, col, sym,
+                  lambda a=act: self.run_action(a)).grid(row=idx // 2, column=idx % 2,
+                                                        padx=(0, 12) if idx % 2 == 0 else (0, 0),
+                                                        pady=(0, 12))
+
+        # ---- 受控文件列表（30 个文件，可滚动）----
+        mid = tk.Frame(self.root, bg="#F4F6F9")
+        mid.pack(side="top", fill="both", expand=True, padx=16, pady=(0, 6))
+        tk.Label(mid, text="受控文件（30 项：GUI 脚本 + 托盘菜单）", bg="#F4F6F9",
+                 font=self.FONT_BOLD, fg="#1F2937").pack(anchor="w", pady=(0, 3))
+        lf = tk.Frame(mid, bg="white")
+        lf.pack(fill="both", expand=True)
         cols = ("模块", "目标路径", "备份", "汉化源", "状态")
-        self.tree = ttk.Treeview(mid, columns=cols, show="headings", height=14)
-        widths = {"模块": 80, "目标路径": 430, "备份": 60, "汉化源": 70, "状态": 90}
+        self.tree = ttk.Treeview(lf, columns=cols, show="headings", height=10)
+        widths = {"模块": 92, "目标路径": 470, "备份": 62, "汉化源": 76, "状态": 84}
         for c in cols:
             self.tree.heading(c, text=c)
             self.tree.column(c, width=widths[c], anchor="center" if c != "目标路径" else "w")
-        self.tree.pack(fill="both", expand=True)
-        ttk.Button(mid, text="刷新列表", command=self.refresh_all).pack(anchor="w", pady=(6, 0))
+        self.tree.pack(side="left", fill="both", expand=True)
+        sb = ttk.Scrollbar(lf, command=self.tree.yview)
+        sb.pack(side="right", fill="y")
+        self.tree.configure(yscrollcommand=sb.set)
+
+        # ---- 状态栏：状态文字 + 功能按钮 + 关于 ----
+        status = tk.Frame(self.root, bg="#F4F6F9")
+        status.pack(side="top", fill="x", padx=16, pady=(2, 6))
+        self.status_var = tk.StringVar(value="状态：就绪，请点击上方操作")
+        tk.Label(status, textvariable=self.status_var, bg="#F4F6F9",
+                 font=self.FONT, fg="#4B5563").pack(side="left")
+        ttk.Button(status, text="5 状态", command=lambda: self.run_action("status")).pack(side="right", padx=(6, 0))
+        ttk.Button(status, text="刷新列表", command=self.refresh_all).pack(side="right", padx=(6, 0))
+        ttk.Button(status, text="关于", width=8, command=self.show_about).pack(side="right")
+
+        # ---- 底部：深色日志区 ----
+        bottom = tk.Frame(self.root, bg="#F4F6F9")
+        bottom.pack(side="bottom", fill="x", padx=16, pady=(0, 2))
+        tk.Label(bottom, text="日志", bg="#F4F6F9", font=self.FONT_BOLD, fg="#1F2937").pack(anchor="w")
+        logbox = tk.Frame(bottom, bg="#20242B")
+        logbox.pack(fill="x")
+        self.log = tk.Text(logbox, height=7, wrap="none", font=("Consolas", 10),
+                           bg="#20242B", fg="#D7DEE8", insertbackground="#D7DEE8",
+                           relief="flat", borderwidth=0)
+        self.log.pack(fill="x", side="left", expand=True, padx=(8, 0), pady=6)
+        lsb = tk.Scrollbar(logbox, command=self.log.yview)
+        lsb.pack(fill="y", side="right")
+        self.log.configure(yscrollcommand=lsb.set)
+
+        # ---- 右下角版本号 ----
+        tk.Label(self.root, text="v1.0.2", bg="#F4F6F9", fg="#9AA3B0",
+                 font=("Microsoft YaHei UI", 9)).pack(side="bottom", anchor="e", padx=18, pady=(0, 6))
+
         self.refresh_all()
 
         # ---- 按内容自适应窗口大小 ----
         self.root.update_idletasks()
-        need_w = self.root.winfo_reqwidth() + 16   # 左右留少量余量
-        need_h = self.root.winfo_reqheight() + 8   # 上下留少量余量
+        need_w = self.root.winfo_reqwidth() + 16
+        need_h = self.root.winfo_reqheight() + 8
         sw, sh = self.root.winfo_screenwidth(), self.root.winfo_screenheight()
-        w = min(max(need_w, 900), sw - 40)
-        h = min(max(need_h, 560), sh - 80)
-        self.root.geometry(f"{w}x{h}")
-        self.root.minsize(min(w, 900), min(h, 560))
+        w = min(max(need_w, 940), sw - 40)
+        h = min(max(need_h, 700), sh - 60)
+        self.root.geometry(f"{w}x{h}+{(sw-w)//2}+{(sh-h)//2}")
+        self.root.minsize(min(w, 940), min(h, 700))
 
     # ---------- helpers ----------
     def show_about(self):
@@ -257,7 +317,7 @@ class App:
         lines = [
             "",
             "功能说明",
-            "· 单页操作：备份 / 注入 / 回滚 / 校验 / 状态一次处理全部 14 个文件",
+            "· 单页操作：备份 / 注入 / 回滚 / 校验 / 状态一次处理全部 30 个文件",
             "· Compiler\\Ahk2Exe.exe 为界面 + 托盘超集汉化版",
             "  （基于官方 1.1.37.02a2 源码重编译）",
             "· 自动定位安装目录；注入前强制检查备份，保证可回滚",
@@ -265,8 +325,9 @@ class App:
             "",
             "适配版本",
             "· AutoHotkey v2.0.33（UX 启动器 / v2 主程序与 UIA / 32 位版 / 托盘菜单）",
+            "· AutoHotkey v1.1.37.02（U64 / U32 / A32 及其 UIA 版托盘菜单）",
             "· Compiler\\Ahk2Exe.exe 1.1.37.02a2（界面 + 托盘汉化）",
-            "· 7 个 ui-* GUI 脚本与 Window Spy；其他小版本未经逐一验证",
+            "· 17 个汉化脚本（7 个 ui-* GUI + 10 个安装/启动/关联脚本）",
         ]
         for t in lines:
             ttk.Label(body, text=t,
@@ -376,7 +437,7 @@ class App:
                 messagebox.showwarning(
                     "缺少备份，注入已停止",
                     f"以下 {n} 个文件还没有备份：\n\n{preview}\n\n"
-                    "为防止无法还原，请先点击 [1 备份] 生成备份，再进行注入。")
+                    "为防止无法还原，请先点击 [1 一键备份] 生成备份，再进行注入。")
                 self.logline("[阻止] 缺少备份，注入已停止：")
                 for r in missing:
                     self.logline(f"        - {r}")
