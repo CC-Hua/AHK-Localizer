@@ -56,7 +56,7 @@ def parse_manifest(path: Path):
 
 # 受控文件清单（用于判断某目录是否为 AHK 安装目录，并按命中数打分）
 _MARKERS = ["UX\\AutoHotkeyUX.exe", "v2\\AutoHotkey64.exe", "Compiler\\Ahk2Exe.exe",
-            "v1.1.37.01\\AutoHotkeyU64.exe"]
+            "v2\\AutoHotkey32.exe", "v2\\AutoHotkey64_UIA.exe"]
 
 
 def _score_install(d: Path) -> int:
@@ -210,12 +210,12 @@ class App:
         ttk.Button(bottom, text="关于", width=8,
                    command=self.show_about).pack(anchor="e", pady=(6, 0))
 
-        # ---- 中间：合并后的统一文件列表（11 个受控文件全部显示）----
+        # ---- 中间：合并后的统一文件列表（14 个受控文件全部显示）----
         mid = ttk.Frame(self.root, padding=(10, 4))
         mid.pack(side="top", fill="both", expand=True)
         ttk.Label(mid, text="受控文件（两个模块合并显示）：", font=self.FONT_BOLD).pack(anchor="w", pady=(0, 4))
         cols = ("模块", "目标路径", "备份", "汉化源", "状态")
-        self.tree = ttk.Treeview(mid, columns=cols, show="headings", height=11)
+        self.tree = ttk.Treeview(mid, columns=cols, show="headings", height=14)
         widths = {"模块": 80, "目标路径": 430, "备份": 60, "汉化源": 70, "状态": 90}
         for c in cols:
             self.tree.heading(c, text=c)
@@ -257,16 +257,16 @@ class App:
         lines = [
             "",
             "功能说明",
-            "· 单页操作：备份 / 注入 / 回滚 / 校验 / 状态一次处理全部 11 个文件",
+            "· 单页操作：备份 / 注入 / 回滚 / 校验 / 状态一次处理全部 14 个文件",
             "· Compiler\\Ahk2Exe.exe 为界面 + 托盘超集汉化版",
-            "  （基于官方 1.1.37.01c1 源码重编译）",
+            "  （基于官方 1.1.37.02a2 源码重编译）",
             "· 自动定位安装目录；注入前强制检查备份，保证可回滚",
             "· 仅修改所选目录内的受控文件；备份保存在程序目录 backup\\ 下",
             "",
             "适配版本",
-            "· AutoHotkey v1.1.37.01（含 Compiler\\Ahk2Exe.exe 1.1.37.01）",
-            "· AutoHotkey v2.0（UX 启动器及其托盘菜单、ui-* GUI 脚本、Window Spy）",
-            "· 其他小版本目录结构相同亦可使用，未经逐一验证",
+            "· AutoHotkey v2.0.33（UX 启动器 / v2 主程序与 UIA / 32 位版 / 托盘菜单）",
+            "· Compiler\\Ahk2Exe.exe 1.1.37.02a2（界面 + 托盘汉化）",
+            "· 7 个 ui-* GUI 脚本与 Window Spy；其他小版本未经逐一验证",
         ]
         for t in lines:
             ttk.Label(body, text=t,

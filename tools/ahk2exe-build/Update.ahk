@@ -1,8 +1,7 @@
 ﻿goto UpdateEnd                                ; If fall-into, skip to near end
 Update:
-Reqs:=[(wk:="AutoHotkey/Ahk2Exe") ",,,Ahk2Exe.exe"
-,"https://www.autohotkey.com/mpress/mpress.219.zip,,,Mpress.exe"
-,"UPX/UPX," (A_Is64bitOS?"64.zip":"32.zip") ",,Upx.exe", wk ",,2,BinMod.ahk"]
+Reqs:=[(wk:="AutoHotkey/Ahk2Exe") ",,,Ahk2Exe.exe", "TAC109/Mpress,,,Mpress.exe"
+, "UPX/UPX," (A_Is64bitOS?"64.zip":"32.zip") ",,Upx.exe", wk ",,2,BinMod.ahk"]
 A2D := A_ScriptDir "\"
 if !A_IsCompiled                               ; Compile Ahk2Exe to test updates
 	RunWait "%A_AhkPath%" "%A_ScriptFullPath%" /compress 0
@@ -19,8 +18,7 @@ Gui Upd:Font, norm
 Gui Upd:Show, w350 h160, % "  Checking ..."
 for k, v in Reqs
 {	Reqa := StrSplit(v,","), Text%k%T := ""
-	Url := Reqa.4="mpress.exe" ? Reqa.1 : GitHubDwnldUrl(Reqa.1,Reqa.2,Reqa.3)
-	if url
+	if (url := GitHubDwnldUrl(Reqa.1, Reqa.2, Reqa.3))
 	{	URLDownloadToFile %Url%, %UpdDir%\File.zip
 		FileCopyDir %UpdDir%\File.zip, %UpdDir%\%k%
 		IfNotExist % UpdDir "\" k (wk := "\" Reqa.4)
@@ -68,6 +66,8 @@ return
 
 
 
+
+
 UpdChk:
 if !(%A_GuiControl%T)
 	GuiControlGet %A_GuiControl%T, Upd:,%A_GuiControl%, Text
@@ -108,8 +108,9 @@ GetCsv(A2D, Req, UpdDir, Version)
 
 UpdButtonUpdate?:
 Gui Submit, NoHide
+GuiControl,Upd:, Button9, Updating...
 FileDelete %UpdDir%\Script*.*
-wk=#Requires AutoHotkey v1.1`nToolTip Ahk2Exe Updater``nRunning...`nTgt=%A2D%`n
+wk=#Requires AutoHotkey v1.1`nTgt=%A2D%`n
 wk=%wk%Srx=%UpdDir%`nStore=%Store%`n#NoTrayIcon`nDetectHiddenWindows on`n
 wk=%wk%Src:=SubStr(Srx,1,-1) "x"`nFileMoveDir `%Srx`%`,`%Src`%`,r`n
 wk=%wk%WinKill ahk_id %A_ScriptHwnd%`nWinWaitClose ahk_id %A_ScriptHwnd%`,`,10`n
@@ -119,12 +120,12 @@ for k, v in Reqs
 {	Req := RegExReplace(StrSplit(v,",").4,"\..+$") ".exe"
 	if (Text%k% = 1)
 	{	wk=FileDelete `%Tgt`%%Req%`nFileCopy `%Src`%\%Req%`,`%Tgt`%%Req%
-	,1`nif A_LastError=0`nFileDelete `%Src`%\%Req%`nelse MsgBox A_LastError
-	= %A_LastError%``n``nFileCopy `%Src`%\%Req%`,`%Tgt`%%Req%
+	,1`nif !(x:=A_LastError)`nFileDelete `%Src`%\%Req%`nelse MsgBox A_LastError
+	= `%x`%``n``nFileCopy `%Src`%\%Req%`,`%Tgt`%%Req%
 		GetCsv(A2D, Req, UpdDir, Text%k%N)
 	} else if (Text%k% = -1)
 	{	txt .= "`n`t" Req, GetCsv(A2D, Req, UpdDir, "Delete")
-		wk=FileDelete `%Tgt`%%Req%`nif A_LastError=0`nFileDelete `%Src`%\%Req%
+		wk=FileDelete `%Tgt`%%Req%`nif !(A_LastError)`nFileDelete `%Src`%\%Req%
 	} else wk=FileDelete `%Src`%\%Req%
 	FileAppend %wk%`n, %UpdDir%\Script1.ahk
 } 
@@ -163,16 +164,16 @@ IfExist `%Src`%\Script3c.csv
 ToolTip
 IfNotExist `%Tgt`%Ahk2Exe.exe
 	Mess:="``n``nAhk2Exe deleted. To reinstall:``n``n v1 - Run the AHK installer."
-. "``n v2 - Press 'Windows/Start', find & run AutoHotkey Dash => Compile.``n"
-. " Microsoft Store version - Uninstall and reinstall the package."
+. "``n v2 - Press 'Windows/Start', find & run``n``t AutoHotkey Dash => Compile."
+. "``n Microsoft Store version - Uninstall and reinstall the package."
+else Mess:="``n``nAhk2Exe will be restarted."
 if txt`n	MsgBox 48, Ahk2Exe Updater, Failed to update:`%txt`%``n`%Mess`%
 else MsgBox 64, Ahk2Exe Updater, Update completed successfully. `%Mess`%
 wk=#NoTrayIcon``nDetectHiddenWindows on``nWinKill ahk_id `%A_ScriptHwnd`%``n
 wk=`%wk`%WinWaitClose ahk_id `%A_ScriptHwnd`%,,10``n
 FileAppend `%wk`%, `%Src`%\Script2.ahk
 If FileExist(wk := Tgt "Ahk2Exe.exe")
-{	ToolTip Ahk2Exe Updater``nRestarting Ahk2Exe...
-	if (Store)`n  Run "`%wk`%" /restart `%Par`%, A_WorkingDir
+{	if (Store)`n  Run "`%wk`%" /restart `%Par`%, A_WorkingDir
 	else       RunAsUser(wk,  "/Restart " Par,   A_WorkingDir)
 }
 if !(Store)
@@ -220,12 +221,12 @@ return
 
 GitHubDwnldUrl(Repo, Ext := ".zip", Typ := 1)
 {	Ext := Typ=2 ? "" : Ext ? Ext : ".zip", Typ := Typ ? Typ : 1
-	Req := ComObjCreate("Msxml2.XMLHTTP")
+	Req := ComObjCreate("Msxml2.XMLHTTP") ;^ Set defaults
 	Req.open("GET", "https://api.github.com/repos/" Repo "/releases/latest", 0)
 	try Req.send()
-	if (Req.status = 200)
+	if (Req.status = 200)     ;v Typ=1=binary zip, Typ=2=source
 	{	Res := Req.responseText, Type1 := "browser_download", Type2 := "zipball"
-		while RegExMatch(Res,"i)""" Type%Typ% "_url"":""")
+		while RegExMatch(Res,"iU)""" Type%Typ% "_url"":""")
 		{	Res := RegExReplace(Res,"iU)^.+""" Type%Typ% "_url"":""")
 			Url := RegExReplace(Res,""".+$")
 			if (!Ext || SubStr(url, 1-StrLen(Ext)) = Ext)

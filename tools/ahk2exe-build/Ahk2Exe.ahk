@@ -8,7 +8,7 @@
 ;
 ; Must be compiled with itself (same version)
 ;
-; @Ahk2Exe-Base           AutoHotkeyU32.exe      ; Commented out; advisory only
+;@Ahk2Exe-Base            %A_AhkPath%\..\AutoHotkeyU32.exe
 ;@Ahk2Exe-SetName         Ahk2Exe
 ;@Ahk2Exe-SetDescription  AutoHotkey Script Compiler
 ;@Ahk2Exe-SetCopyright    Copyright (c) since 2004
@@ -21,7 +21,6 @@ SetBatchLines -1
 #NoEnv
 #NoTrayIcon
 #SingleInstance Off
-
 #Include %A_ScriptDir%
 #Include Compiler.ahk
 #Include Update.ahk
@@ -31,17 +30,14 @@ SetBatchLines -1
 #Include *i SubVer.ahk ; 'SubVer.ahk' must NOT be on GitHub. (Keep these -> "")
 ;@Ahk2Exe-Obey U_V, = "%A_PriorLine~U)^(.+")(.*)".*$~$2%" ? "SetVersion" : "Nop"
 ;@Ahk2Exe-%U_V%        %A_AhkVersion%%A_PriorLine~U)^(.+")(.*)".*$~$2%
-Ver := A_IsCompiled ? AHKType(A_ScriptFullPath,0).Version : A_AhkVersion SubVer
 
 OnExit("Util_HideHourglass"), OnExit("UpdDirRem")
-
 CompressCode := {-1:2, 0:-1, 1:-1, 2:-1} ; Valid compress codes (-1 => 2)
-
 global UseAhkPath := "", AhkWorkingDir := A_WorkingDir, StopCDExe, StopCDIco
 	, StopCDBin, SBDMes := "(Use script's 'Base' directives)", CLIMode, DirDoneG
 	, ExeFiles := [], BinFiles := [], BinNames, FileNameG, LastIdG := 1
 	, Store := A_ScriptDir "\" ~= "i)^.:\\Program Files\\WindowsApps\\"
-
+	, VerG := A_IsCompiled?AHKType(A_ScriptFullPath,0).Version:A_AhkVersion SubVer
 
 ; Set default codepage from any installed AHK
 ScriptFileCP := A_FileEncoding
@@ -85,8 +81,8 @@ if !(ErrorLevel && Store && ComSpec) ;No update if Store S mode & ComSpec exists
 	Menu, HelpMenu, Add, 检查更新...`tAlt+K, Update
 Menu, HelpMenu, Add
 Menu, HelpMenu, Add, &关于, About
-Menu, MenuBar,  Add, 文件(F), :FileMenu
-Menu, MenuBar,  Add, 帮助(H), :HelpMenu
+Menu, MenuBar,  Add, 文件(&F), :FileMenu
+Menu, MenuBar,  Add, 帮助(&H), :HelpMenu
 ;Gui, Font, s9, simsun                        ; To test overlapping GUI fields
 ;Gui, Font, , Segoe UI Variable               ; English default
 Gui, Menu, MenuBar
@@ -122,13 +118,13 @@ Gui, Add, Button,  xp58 yp w53 h23 gDefaultIco vBtnIcoDefault, 默认
 Gui, Add, Text,     x17 yp34, 基础文件 (.bin/.exe)
 Gui, Add, DDL,    xp140 yp-2 w291 h23 R10 AltSubmit gBinChanged vBinFileId Choose%BinFileId%, %BinNames%
 Gui, Add, Button, xp296 yp w53 h23 gBrowseBin vBtnBinFile, 浏览
-Gui, Add, Text,     x17 yp32, 压缩 EXE
+Gui, Add, Text,     x17 yp32, 压缩 EXE（
 Gui, Add, DDL, % "xp140 yp-2 w75 AltSubmit gCompress vUseMPress Choose" UseMPRESS+1, (none)|MPRESS|UPX
 Gui, Add, Text,   xp150 yp2 vEmbRes, 内嵌资源 ID
 gui, Add, ComboBox,x444 yp-2 w112 vResourceID, %LastResource%
 Gui, Add, Text,     x17 yp40, 转换为可执行文件
 Gui, Font, bold
-Gui, Add, Button, xp140 yp-4 w75 h23 Default gConvert vBtnConvert, &转换
+Gui, Add, Button, xp140 yp-4 w75 h23 Default gConvert vBtnConvert, &Convert
 Gui, Font, norm 
 Gui, Add, Text,   xp150 yp4 vSave, 保存当前设置为默认
 Gui, Add, Button,  x444 yp-4 w53 h23 gSaveAsDefault vBtnSave, 保存
@@ -139,7 +135,7 @@ Gui, Add, Pic, x20 y4 w240 h77 vHeading1, %A_ScriptDir%\logo.png
 /*@Ahk2Exe-Keep
 gosub AddPicture
 */
-Gui, Show, %LastWidth%, AutoHotkey 脚本编译器 v%Ver%
+Gui,Show,%LastWidth%,AutoHotkey 脚本编译器 v%VerG%%b%
 GuiControl, Focus, vBtnConvert
 gosub compress
 gosub BinChanged
@@ -178,7 +174,7 @@ loop, parse, A_GuiEvent, `n
 		Util_Status("""" A_LoopField """ added as 'Custom Icon'"), StopCDIco := 1
 	} 
 	else if DropExt in bin,exe
-	{	MouseGetPos,,,,Control ; .exe is 'Dest.' if dropped onto 'Main Parameters'
+	{	MouseGetPos,,,,Control ; .exe is 'Dest.' if dropped onto '主要参数'
 		if (DropExt = "exe" && Control ~= "^(Edit[12]|Static[23]|Button[1-4])$")
 		{	GuiControl,, ExeFile1, %A_LoopField%
 			ExeFile := A_LoopField, StopCDExe := 1
@@ -219,7 +215,7 @@ GuiControl, MoveDraw, Heading2,      % "x" A_GuiWidth-305 -(A_GuiWidth-GuiX)/2
 ; Top border / Separator
 GuiControl, Move,     TopLine,       % "w" A_GuiWidth-24
 
-; GroupBox - Main Parameters
+; GroupBox - 主要参数
 GuiControl, Move,     AhkFile,       % "w" A_GuiWidth-299
 GuiControl, Move,     BtnAhkFile,    % "x" A_GuiWidth-135
 GuiControl, Move,     ExeFile1,      % "w" A_GuiWidth-299
@@ -227,7 +223,7 @@ GuiControl, Move,     BtnExeFile,    % "x" A_GuiWidth-135
 GuiControl, Move,     BtnExeDefault, % "x" A_GuiWidth-77
 GuiControl, MoveDraw, GroupA,        % "w" A_GuiWidth-24
 
-; GroupBox - Options
+; GroupBox - 选项
 GuiControl, Move,     IcoFile,       % "w" A_GuiWidth-299
 GuiControl, Move,     BtnIcoFile,    % "x" A_GuiWidth-135
 GuiControl, Move,     BtnIcoDefault, % "x" A_GuiWidth-77
@@ -328,12 +324,13 @@ AddBin(File, Force := 0)
 	{	if !(Force && File ~= "AutoHotkey\.exe$")
 			Util_Error("Warning: Base file appears to be invalid.",0 ,"""" File """"
 			, "Press 'OK' to accept anyway, or 'Cancel' to ignore.", 0)
-		Type := AHKType(File), BinFiles.Push(File), BinNames .= "|v"
-		. Type.Version " " Type.Summary " " RegExReplace(File, "^.+\\")
+		Type := AHKType(File), BinFiles.Push(File), BinNames .= (BinNames ? "|" :"")
+		. "v" Type.Version " " Type.Summary " " RegExReplace(File, "^.+\\")
 	}
 	GuiControl,,       BinFileId, |%BinNames% 
 	GuiControl Choose, BinFileId, % BinFiles.MaxIndex()
 	Util_Status("""" File """ added to 'Base file' list.")
+	gosub BinChanged
 }		
 
 ParseCmdLine:
@@ -388,7 +385,7 @@ CmdArg_Icon(p2) {
 CmdArg_Base(p2) {
 	global StopCDBin:=1, BinFile:=p2, LastBinFile:=Util_GetFullPath(p2), p1, BadP
 	if !FileExist(p2)
-		BadP.Push(["Error: Base file does not exist.",0x34,"""" p2 """"])
+		BadP.Push(["Error: " p1 " file does not exist.",0x34,"""" p2 """"])
 	else AddBin(p2, 1)
 }
 CmdArg_Bin(p2) {
@@ -412,8 +409,7 @@ CmdArg_Compress(p2) {
 CmdArg_Ahk(p2) {
 	global
 	if !FileExist(p2)
-		Util_Error("Error: Specified resource does not exist.", 0x36
-		, "Command line parameter /ahk`n""" p2 """")
+		BadP.Push(["Error: /ahk parameter - file not found.",0x36,"""" p2 """"])
 	UseAhkPath := Util_GetFullPath(p2)
 }
 CmdArg_CP(p2) { ; for example: '/cp 1252' or '/cp UTF-8'
@@ -683,7 +679,7 @@ RegWrite, REG_SZ, HKCU, Software\AutoHotkey\Ahk2Exe, LastResource,%LastResource%
 RegWrite, REG_SZ, HKCU, Software\AutoHotkey\Ahk2Exe, LastWidth,   %LastWidth%
 if !(BinFile = SBDMes)
 	RegWrite, REG_SZ, HKCU, Software\AutoHotkey\Ahk2Exe, LastBinFile, % BinFiles[BinFileId]
-Util_Status("Options saved as default")
+Util_Status("选项 saved as default")
 return
 
 SaveSettings:
