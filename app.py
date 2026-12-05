@@ -13,6 +13,8 @@ import threading
 import queue
 from pathlib import Path
 
+import menu_reg  # 右键菜单汉化+折叠（HKCU 注册表，独立于目标目录文件）
+
 import tkinter as tk
 from tkinter import ttk, filedialog, messagebox
 
@@ -162,7 +164,7 @@ MODULES = [
 class App:
     def __init__(self, root: tk.Tk):
         self.root = root
-        root.title("AutoHotkey 汉化一体化工具")
+        root.title("AutoHotkey一键汉化工具")
         root.geometry("1120x740")  # 占位，稍后按内容自适应调整
 
         self.FONT = ("Microsoft YaHei UI", 11)
@@ -202,9 +204,9 @@ class App:
         top.pack(side="top", fill="x", padx=14, pady=(10, 4))
         ttl = tk.Frame(top, bg="#F4F6F9")
         ttl.pack(side="left", fill="x", expand=True)
-        tk.Label(ttl, text="AutoHotkey 汉化一体化工具", bg="#F4F6F9",
+        tk.Label(ttl, text="AutoHotkey一键汉化工具", bg="#F4F6F9",
                  font=("Microsoft YaHei UI", 17, "bold"), fg="#1F2937").pack(anchor="w")
-        tk.Label(ttl, text="扁平化控制面板 · 一键完成备份 / 注入 / 回滚 / 校验",
+        tk.Label(ttl, text="扁平化控制面板 · 一键完成备份 / 注入 / 回滚 / 校验（含右键菜单）",
                  bg="#F4F6F9", font=self.FONT, fg="#7A8494").pack(anchor="w", pady=(2, 0))
 
         # ---- 卡片式操作区：2×2 大按钮 ----
@@ -267,7 +269,7 @@ class App:
         self.log.configure(yscrollcommand=lsb.set)
 
         # ---- 右下角版本号 ----
-        tk.Label(self.root, text="v1.0.2", bg="#F4F6F9", fg="#9AA3B0",
+        tk.Label(self.root, text="v1.0.3", bg="#F4F6F9", fg="#9AA3B0",
                  font=("Microsoft YaHei UI", 9)).pack(side="bottom", anchor="e", padx=18, pady=(0, 6))
 
         # ---- 按内容自适应窗口大小 ----
@@ -298,12 +300,13 @@ class App:
                 pass
         body = ttk.Frame(win, padding=(24, 20))
         body.pack(fill="both", expand=True)
-        ttk.Label(body, text="AutoHotkey 汉化一体化工具",
+        ttk.Label(body, text="AutoHotkey一键汉化工具",
                   font=("Microsoft YaHei UI", 15, "bold")).pack(anchor="w")
         lines = [
             "",
             "功能说明",
-            "· 单页操作：备份 / 注入 / 回滚 / 校验 / 状态一次处理全部 30 个文件",
+            "· 单页操作：备份 / 注入 / 回滚 / 校验 一次处理全部 30 个文件",
+            "· 右键菜单：同步汉化并折叠为「AutoHotkey 脚本」子菜单",
             "· Compiler\\Ahk2Exe.exe 为界面 + 托盘超集汉化版",
             "  （基于官方 1.1.37.02a2 源码重编译）",
             "· 自动定位安装目录；注入前强制检查备份，保证可回滚",
@@ -329,7 +332,8 @@ class App:
             "  可能触发杀毒软件提示或影响自动更新，风险请自行评估；",
             "· 注入前请务必确认已生成备份（工具会在缺备份时阻止注入）；",
             "· 因使用本工具造成的任何数据丢失或软件异常，由使用者自行承担；",
-            "· 如需恢复，请使用 [3 回滚] 从 backup\\ 目录还原原版文件。",
+            "· 右键菜单汉化/还原写入 HKCU 注册表（免管理员权限），随备份一并保存，可回滚；",
+            "· 如需恢复，请使用 [3 回滚] 从 backup\\ 目录还原原版文件与右键菜单。",
         ]
         for t in dis:
             ttk.Label(body, text=t,
@@ -440,16 +444,62 @@ class App:
                     if isinstance(r, dict):
                         for k, v in r.items():
                             totals[k] = totals.get(k, 0) + v
+                # 右键菜单（HKCU 注册表）——与文件模块无关，附加在同一流程里
+                mr = self.do_menu(action)
+                if mr:
+                    for k, v in mr.items():
+                        totals[k] = totals.get(k, 0) + v
                 if totals:
                     detail = "，".join(f"{k} {v}" for k, v in totals.items())
                     self.logline(f"\n===== 执行报告 [{names[action]}]："
-                                 f"模块 {len(MODULES)}，文件 {sum(totals.values())}，{detail} =====")
+                                 f"模块 {len(MODULES)}，{detail} =====")
             except Exception as e:
                 self.logline(f"[异常] {action} 失败：{e}")
             finally:
                 self.root.after(0, self.log_overview)
 
         threading.Thread(target=worker, daemon=True).start()
+
+    # ---------- 右键菜单：备份/注入/回滚/校验 ----------
+    def _menu_backup(self) -> Path:
+        return app_dir() / "backup" / "_menu_registry.reg"
+
+    def do_menu(self, action: str):
+        bk = self._menu_backup()
+        self.logline(f"\n===== [右键菜单] {action} =====")
+        try:
+            if action == "backup":
+                if bk.exists():
+                    self.logline(f"[跳过] 右键菜单已备份：{bk.name}")
+                    return {"菜单跳过": 1}
+                if menu_reg.backup(str(bk)):
+                    self.logline(f"[成功] 右键菜单注册表已备份：{bk.name}")
+                    return {"菜单备份": 1}
+                self.logline("[失败] 右键菜单注册表备份失败")
+                return {"菜单失败": 1}
+            if action == "inject":
+                if not bk.exists():
+                    self.logline("[跳过] 无右键菜单备份，跳过菜单汉化（请先点 [1 一键备份]）")
+                    return {"菜单跳过": 1}
+                ok, msg = menu_reg.apply_zh()
+                self.logline(f"[{'成功' if ok else '失败'}] {msg}")
+                return {"菜单汉化": 1} if ok else {"菜单失败": 1}
+            if action == "rollback":
+                if not bk.exists():
+                    self.logline("[跳过] 无右键菜单备份，跳过菜单还原")
+                    return {"菜单跳过": 1}
+                ok, msg = menu_reg.restore(str(bk))
+                self.logline(f"[{'成功' if ok else '失败'}] {msg}")
+                return {"菜单还原": 1} if ok else {"菜单失败": 1}
+            if action == "verify":
+                zh = menu_reg.is_zh()
+                self.logline(f"[{'汉化' if zh else '原版'}] 右键菜单"
+                             f"（{'已折叠为「AutoHotkey 脚本」子菜单' if zh else '未折叠，显示英文'}）")
+                return {"菜单汉化": 1} if zh else {"菜单原版": 1}
+        except Exception as e:
+            self.logline(f"[异常] 右键菜单 {action} 失败：{e}")
+            return {"菜单失败": 1}
+        return {}
 
     def do_backup(self, m, target):
         self.logline(f"\n===== [{m.label}] 备份 =====")
@@ -559,6 +609,9 @@ class App:
         self.logline(f"[汉化源状态] 已就绪 {nsrc}/{n}，缺失 {n - nsrc}")
         self.logline(f"[安装目录汉化状态] 原版 {cnt['原版']}，汉化 {cnt['汉化']}，"
                      f"其他 {cnt['其他']}，缺失 {cnt['缺失']}")
+        _mzh = menu_reg.is_zh()
+        self.logline(f"[右键菜单状态] {'已汉化并折叠' if _mzh else '未汉化（英文原版）'}"
+                     f"（备份 {'有' if self._menu_backup().exists() else '无'}）")
 
 
 def main():
