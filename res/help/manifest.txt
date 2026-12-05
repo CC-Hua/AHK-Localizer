@@ -1,0 +1,2 @@
+AutoHotkey_L_CN.chm|v1.1.37.02\AutoHotkey.chm
+AutoHotkey2.0_CN.chm|v2\AutoHotkey.chm

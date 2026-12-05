@@ -158,6 +158,7 @@ class Module:
 MODULES = [
     Module("gui", "GUI脚本", "gui"),
     Module("tray", "托盘菜单", "tray"),
+    Module("help", "帮助文档", "help"),
 ]
 
 
@@ -305,7 +306,8 @@ class App:
         lines = [
             "",
             "功能说明",
-            "· 单页操作：备份 / 注入 / 回滚 / 校验 一次处理全部 30 个文件",
+            "· 单页操作：备份 / 注入 / 回滚 / 校验 一次处理全部 32 个文件",
+            "· 帮助文档：v1/v2 的 AutoHotkey.chm 替换为官方社区简体中文版",
             "· 右键菜单：同步汉化并折叠为「AutoHotkey 脚本」子菜单",
             "· Compiler\\Ahk2Exe.exe 为界面 + 托盘超集汉化版",
             "  （基于官方 1.1.37.02a2 源码重编译）",
@@ -317,6 +319,7 @@ class App:
             "· AutoHotkey v1.1.37.02（U64 / U32 / A32 及其 UIA 版托盘菜单）",
             "· Compiler\\Ahk2Exe.exe 1.1.37.02a2（界面 + 托盘汉化）",
             "· 17 个汉化脚本（7 个 ui-* GUI + 10 个安装/启动/关联脚本）",
+            "· 帮助文档：v1 中文 CHM=1.1.37.02；v2 中文 CHM=2.0.19（社区翻译版）",
         ]
         for t in lines:
             ttk.Label(body, text=t,
@@ -405,6 +408,8 @@ class App:
     def _src_in_res(self, m: Module, src_name: str, rel: str) -> Path:
         if m.key == "gui":
             return m.res_dir / "localized" / rel   # 用完整相对路径，保留 inc\ 子目录
+        if m.key == "help":
+            return m.res_dir / "localized" / src_name
         return m.res_dir / "patched" / src_name
 
     # ---------- 统一操作：一次作用于两个模块 ----------
