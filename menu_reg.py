@@ -30,6 +30,14 @@ VERBS = [
 KEEP = (("Open", "运行脚本"), ("RunAs", None))
 
 
+def _run_reg(*args):
+    """静默调用 reg.exe：隐藏控制台窗口，避免 GUI 模式下黑框闪烁。"""
+    kwargs = {"capture_output": True, "text": True}
+    if os.name == "nt":
+        kwargs["creationflags"] = getattr(subprocess, "CREATE_NO_WINDOW", 0)
+    return subprocess.run(args, **kwargs)
+
+
 def _cmd_of(verb):
     try:
         with winreg.OpenKey(winreg.HKEY_CLASSES_ROOT,
@@ -97,21 +105,18 @@ def apply_zh():
                         stale.append(name)
                     i += 1
             for name in stale:
-                subprocess.run(["reg", "delete", "HKCU\\" + SHELL + "\\" + name, "/f"],
-                               capture_output=True, text=True)
+                _run_reg("reg", "delete", "HKCU\\" + SHELL + "\\" + name, "/f")
         except OSError:
             pass
-        subprocess.run(["reg", "delete", "HKCU\\" + SHELL + "\\" + PARENT, "/f"],
-                       capture_output=True, text=True)
+        _run_reg("reg", "delete", "HKCU\\" + SHELL + "\\" + PARENT, "/f")
         # 1) 隐藏折叠 verb（HKCU 覆盖层加 ProgrammaticAccessOnly）
         for verb, _, _ in VERBS:
             with winreg.CreateKey(h, SHELL + "\\" + verb) as k:
                 winreg.SetValueEx(k, "ProgrammaticAccessOnly", 0, winreg.REG_SZ, "")
         # 1b) 顶层保留 verb：清除 ProgrammaticAccessOnly；Open 另设 MUIVerb 汉化
         for verb, mui in KEEP:
-            subprocess.run(["reg", "delete", "HKCU\\" + SHELL + "\\" + verb,
-                            "/v", "ProgrammaticAccessOnly", "/f"],
-                           capture_output=True, text=True)
+            _run_reg("reg", "delete", "HKCU\\" + SHELL + "\\" + verb,
+                     "/v", "ProgrammaticAccessOnly", "/f")
             if mui:
                 with winreg.CreateKey(h, SHELL + "\\" + verb) as k:
                     winreg.SetValueEx(k, "MUIVerb", 0, winreg.REG_SZ, mui)
@@ -145,15 +150,13 @@ def restore(backup_reg):
     """从备份还原注册表。先清掉本模块创建/覆盖的键与值，再导入备份。"""
     if not backup_reg or not os.path.isfile(backup_reg):
         return False, "没有注册表备份文件"
-    subprocess.run(["reg", "delete", "HKCU\\" + SHELL + "\\" + PARENT, "/f"],
-                   capture_output=True, text=True)
+    _run_reg("reg", "delete", "HKCU\\" + SHELL + "\\" + PARENT, "/f")
     for verb in tuple(v[0] for v in VERBS) + tuple(k[0] for k in KEEP):
-        subprocess.run(["reg", "delete", "HKCU\\" + SHELL + "\\" + verb,
-                        "/v", "ProgrammaticAccessOnly", "/f"],
-                       capture_output=True, text=True)
-    subprocess.run(["reg", "delete", "HKCU\\" + SHELL + "\\Open",
-                    "/v", "MUIVerb", "/f"], capture_output=True, text=True)
-    r = subprocess.run(["reg", "import", backup_reg], capture_output=True, text=True)
+        _run_reg("reg", "delete", "HKCU\\" + SHELL + "\\" + verb,
+                 "/v", "ProgrammaticAccessOnly", "/f")
+    _run_reg("reg", "delete", "HKCU\\" + SHELL + "\\Open",
+             "/v", "MUIVerb", "/f")
+    r = _run_reg("reg", "import", backup_reg)
     _notify()
     if r.returncode == 0:
         return True, "右键菜单注册表已还原"

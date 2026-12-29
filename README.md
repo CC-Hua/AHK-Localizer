@@ -4,9 +4,15 @@ Windows 桌面应用：把 AutoHotkey 安装目录里的 **GUI 界面脚本**、
 
 三个文件模块合并为单一页面、一套操作，一次备份 / 注入 / 回滚 / 校验同时处理全部 32 个受控文件，外加右键菜单汉化折叠。
 
+**单文件零依赖**：程序为单个 `AutoHotkey汉化工具-v2.0.35.exe`（C# WinForms / .NET Framework 4.8，Windows 11 系统自带），
+汉化资源全部内嵌在 exe 中，不需要 `_internal\`、Python 或任何 DLL；运行时只在 exe 同目录生成 `backup\` 备份目录。
+
 ## 功能特性
 
+- **单文件零依赖**：单个 exe 即可运行，无外部目录/临时释放文件，启动快
+- **自动提权**：启动时通过应用清单自动请求管理员权限（UAC），确保能写入 AutoHotkey 安装目录
 - **单页统一操作**：备份、注入、回滚、校验，一次作用于三个文件模块 + 右键菜单
+- **结果高亮**：日志末尾高亮显示「汉化成功 / 汉化未成功」及数量统计，每次执行报告单独高亮
 - **右键菜单汉化折叠**：`.ahk` 右键菜单「运行脚本」「以管理员身份运行」置顶，
   其余汉化并折叠为「AutoHotkey 脚本」子菜单（使用 UI 访问权限运行 / 编辑脚本 / 编译脚本 / 编译脚本（GUI））；
   保留图标、非粗体；写入 `HKCU\Software\Classes`（免管理员权限），随备份保存、可回滚
@@ -34,53 +40,54 @@ Windows 桌面应用：把 AutoHotkey 安装目录里的 **GUI 界面脚本**、
 
 ```
 AHK_Localizer_App/
-├── app.py                 主程序（tkinter，仅标准库）
+├── src/Program.cs         主程序（C# WinForms，.NET Framework 4.8）
+├── build_single.ps1       构建脚本（打包内嵌资源 ZIP + 调用系统 csc.exe）
+├── build.bat              Windows 一键构建入口
 ├── app.ico                应用图标（AHK 图标 + "汉"角标）
-├── requirements.txt       构建依赖（PyInstaller）
-├── build.bat              Windows 一键构建脚本
 ├── 使用说明.txt           随发布包分发的用户说明
 ├── README.md
-├── LICENSE
-├── .gitignore
-└── res/
-    ├── gui/
-    │   ├── manifest.txt                 17 个脚本的相对路径清单
-    │   └── localized/UX/*.ahk           汉化后的 GUI 脚本
-    ├── tray/
-    │   ├── manifest.txt                 13 个 exe 的 "资源名|目标相对路径" 映射
-    │   └── patched/*.exe                托盘菜单汉化后的 exe
-    └── help/
-        ├── manifest.txt                 2 个 CHM 的 "资源名|目标相对路径" 映射
-        └── localized/*.chm              官方社区简体中文帮助文档
+├── LICENSE / NOTICE.md
+├── res/
+│   ├── gui/
+│   │   ├── manifest.txt                 17 个脚本的相对路径清单
+│   │   └── localized/UX/*.ahk           汉化后的 GUI 脚本
+│   ├── tray/
+│   │   ├── manifest.txt                 13 个 exe 的 "资源名|目标相对路径" 映射
+│   │   └── patched/*.exe                托盘菜单汉化后的 exe
+│   └── help/
+│       ├── manifest.txt                 2 个 CHM 的 "资源名|目标相对路径" 映射
+│       └── localized/*.chm              官方社区简体中文帮助文档
+├── tools/                 汉化资源生成工具（ahk2exe-build / tray-patch 等）
+├── app.py / menu_reg.py  旧版 Python 实现（保留备查，不参与当前构建）
+└── AutoHotkey汉化工具.spec / requirements.txt  旧版 PyInstaller 配置（备查）
 ```
 
-`backup/`（原版备份）与 `dist/`（构建产物）为运行时/构建生成目录，不纳入源码仓库：
-首次使用时在本程序里点 **[1 备份]** 即可从目标安装目录生成原版备份。
+`backup/`（原版备份）与 `dist/`（构建产物）为运行时/构建生成目录，不纳入源码仓库；发布压缩包也不包含 `backup\`：
+首次使用时在本程序里点 **[1 一键备份]** 即可从目标安装目录生成原版备份。
+备份固定保存在 exe 同目录的 `backup\` 下。
 
 ## 快速开始
 
 ### 方式一：使用本地打包
 
-解压 `AHK-Localizer-v2.0.35.zip`，双击其中的 `AutoHotkey汉化工具.exe` 即可运行。
+解压 `AHK-Localizer-v2.0.35.zip`，双击其中的 `AutoHotkey汉化工具-v2.0.35.exe` 即可运行（单文件，无需其他目录）；
+首次运行请先点 **[1 一键备份]**。
 
-### 方式二：从源码运行
+### 方式二：从源码构建
 
-需要 Python 3.10+（Windows，含 tkinter）：
-
-```powershell
-pip install -r requirements.txt
-python app.py
-```
-
-### 方式三：自行构建独立 exe
+环境要求：Windows + .NET Framework 4.x（系统自带 `csc.exe`），无需安装 Python 或 Visual Studio。
 
 ```bat
 build.bat
 ```
 
-产物在 `dist\AutoHotkey汉化工具\`，内含 `AutoHotkey汉化工具.exe`、`_internal\`、
-`使用说明.txt`。构建脚本会自动把使用说明复制进产物目录（PyInstaller `--clean`
-会清空该目录，故每次构建后都要重新复制）。
+或直接：
+
+```powershell
+powershell -ExecutionPolicy Bypass -File build_single.ps1
+```
+
+产物为单个文件 `dist\AutoHotkey汉化工具-v2.0.35.exe`（约 11.6 MB），`res\` 会打包为 ZIP 内嵌进 exe。
 
 ## 使用流程
 
@@ -97,6 +104,11 @@ build.bat
 
 ## 技术实现说明
 
+- 主程序为 C# WinForms（.NET Framework 4.8，系统自带），由 `build_single.ps1` 调用系统
+  `csc.exe` 编译为单个 `winexe`；`res\` 目录打包为 `AHKResources.zip` 作为 exe 资源内嵌，
+  运行时用 `ZipArchive` 直接从资源流读取，不释放临时文件。
+- 右键菜单与备份/回滚直接调用 `Microsoft.Win32.Registry` API，不再启动 `reg.exe`，
+  不会出现黑框闪烁；`backup\_menu_registry.reg` 仍会生成一份删除型撤销脚本作兼容记录。
 - `Ahk2Exe.exe` 是编译过的 AHK 脚本，运行时会解析内嵌脚本源码。对它的 GUI 汉化
   采用**官方源码翻译 + 重新编译**路线；直接做字符串池字节补丁会破坏脚本语法。
   可复现的汉化源码见 `tools/ahk2exe-build/`。
