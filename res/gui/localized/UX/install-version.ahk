@@ -4,6 +4,7 @@
 #requires AutoHotkey v2.0
 
 #include install.ahk
+#include inc\ZipExtract.ahk
 
 A_ScriptName := "AutoHotkey"
 
@@ -12,9 +13,9 @@ InstallAutoHotkey A_Args.Length ? A_Args[1] : '1.1'
 InstallAutoHotkey(version) {
     abort(message, extra?) {
         if IsSet(extra)
-            message .= "`n`nSpecifically: " SubStr(extra, 1, 100)
+            message .= "`n`n具体信息：" SubStr(extra, 1, 100)
         MsgBox message,, "Iconx"
-        ExitApp
+        ExitApp 1
     }
     
     ; Determine base version, for download directory
@@ -63,25 +64,32 @@ InstallAutoHotkey(version) {
             SetWorkingDir tempDir
         }
         catch OSError as e
-            abort "An error occured while preparing the temporary directory.", e.Message
+            abort "准备临时目录时出错。", e.Message
 
         TrayTip "正在下载 AutoHotkey v" version, "AutoHotkey"
         try
             Download url, tempDir '\' zipName
         catch
-            abort "Download failed.`n`nURL: " url
+            abort "下载失败。`n`nURL：" url
 
         TrayTip "正在安装 AutoHotkey v" version, "AutoHotkey"
         inst.SourceDir := tempDir '\v' version
         try
-            DirCopy tempDir '\' zipName, inst.SourceDir, true
-        catch
-            abort "Extraction failed."
-        finally
+            ZipExtract tempDir '\' zipName, inst.SourceDir
+        catch {
+            abort FileExist(tempDir '\' zipName) ? "
+            (
+            自动安装其他 AutoHotkey 版本需要满足以下任一条件：
+                - 已启用 Windows 压缩文件夹支持。
+                - 已安装并启用 PowerShell 5.0 或更高版本。
+            
+            两种方式均已尝试，但都失败了。
+            )" : zipName " 在解压前丢失了。"
+        } finally
         try
             FileDelete zipName
         catch
-            MsgBox '无法删除临时文件 "' tempDir '\' zipName '".',, "Icon!"
+            MsgBox '无法删除临时文件 "' tempDir '\' zipName '".',, "Icon!"'
         
         try localUX := inst.Hashes['UX\install.ahk']
         catch
@@ -100,7 +108,7 @@ InstallAutoHotkey(version) {
                 inst.InstallExtraVersion
         }
         catch as e
-            abort "An error occurred during installation.", e.Message
+            abort "安装过程中出错。", e.Message
     }
     finally {
         try DirDelete tempDir '\v' version, true

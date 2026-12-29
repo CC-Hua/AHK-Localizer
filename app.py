@@ -270,7 +270,7 @@ class App:
         self.log.configure(yscrollcommand=lsb.set)
 
         # ---- 右下角版本号 ----
-        tk.Label(self.root, text="v1.0.3", bg="#F4F6F9", fg="#9AA3B0",
+        tk.Label(self.root, text="v1.0.3b01", bg="#F4F6F9", fg="#9AA3B0",
                  font=("Microsoft YaHei UI", 9)).pack(side="bottom", anchor="e", padx=18, pady=(0, 6))
 
         # ---- 按内容自适应窗口大小 ----
@@ -315,11 +315,11 @@ class App:
             "· 仅修改所选目录内的受控文件；备份保存在程序目录 backup\\ 下",
             "",
             "适配版本",
-            "· AutoHotkey v2.0.33（UX 启动器 / v2 主程序与 UIA / 32 位版 / 托盘菜单）",
+            "· AutoHotkey v2.0.35（UX 启动器 / v2 主程序与 UIA / 32 位版 / 托盘菜单）",
             "· AutoHotkey v1.1.37.02（U64 / U32 / A32 及其 UIA 版托盘菜单）",
             "· Compiler\\Ahk2Exe.exe 1.1.37.02a2（界面 + 托盘汉化）",
             "· 17 个汉化脚本（7 个 ui-* GUI + 10 个安装/启动/关联脚本）",
-            "· 帮助文档：v1 中文 CHM=1.1.37.02；v2 中文 CHM=2.0.19（社区翻译版）",
+            "· 帮助文档：v1 中文 CHM=1.1.37.02；v2 中文 CHM=2.0.19（社区翻译版，略滞后）",
         ]
         for t in lines:
             ttk.Label(body, text=t,
