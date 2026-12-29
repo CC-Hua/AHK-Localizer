@@ -61,7 +61,7 @@ AHK_Localizer_App/
 
 ### 方式一：使用本地打包
 
-解压 `AHK汉化一体化桌面应用.zip`，双击其中的 `AutoHotkey汉化工具.exe` 即可运行。
+解压 `AHK-Localizer-v2.0.35.zip`，双击其中的 `AutoHotkey汉化工具.exe` 即可运行。
 
 ### 方式二：从源码运行
 
