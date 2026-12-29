@@ -270,7 +270,7 @@ class App:
         self.log.configure(yscrollcommand=lsb.set)
 
         # ---- 右下角版本号 ----
-        tk.Label(self.root, text="v1.0.3b01", bg="#F4F6F9", fg="#9AA3B0",
+        tk.Label(self.root, text="v2.0.35", bg="#F4F6F9", fg="#9AA3B0",
                  font=("Microsoft YaHei UI", 9)).pack(side="bottom", anchor="e", padx=18, pady=(0, 6))
 
         # ---- 按内容自适应窗口大小 ----

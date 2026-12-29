@@ -4,7 +4,7 @@
 原理：AutoHotkey 主程序把托盘菜单文本以 UTF-16LE 存在两处——
   1) script_menu.cpp 的 sItems[] 静态字符串表（BarBreak 之后的一串 NUL 分隔字符串）；
   2) resources/AutoHotkey.rc 的菜单/对话框资源（IDR_MENU_MAIN、错误框按钮等）。
-本脚本按与 1.0.3 相同的映射做定长原地替换：中文串较短，剩余槽位补 0x0000，
+本脚本按与旧版相同的映射做定长原地替换：中文串较短，剩余槽位补 0x0000，
 文件大小不变。已用 2.0.33 的旧备份 + 旧补丁验证过可逐字节复现。
 
 用法（在 AHK_Localizer_App 目录下）：
