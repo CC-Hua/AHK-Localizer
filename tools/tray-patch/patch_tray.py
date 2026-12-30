@@ -4,8 +4,9 @@
 原理：AutoHotkey 主程序把托盘菜单文本以 UTF-16LE 存在两处——
   1) script_menu.cpp 的 sItems[] 静态字符串表（BarBreak 之后的一串 NUL 分隔字符串）；
   2) resources/AutoHotkey.rc 的菜单/对话框资源（IDR_MENU_MAIN、错误框按钮等）。
-本脚本按与旧版相同的映射做定长原地替换：中文串较短，剩余槽位补 0x0000，
-文件大小不变。已用 2.0.33 的旧备份 + 旧补丁验证过可逐字节复现。
+本脚本按与旧版相同的映射做定长原地替换：中文串较短，文件大小不变。
+.rdata 的静态菜单表槽位剩余补 0x0000（槽位由指针数组定位）；
+.rsrc 的菜单/对话框模板槽位剩余补 0x0020 空格（模板按原串长定位后续字段）。
 
 用法（在 AHK_Localizer_App 目录下）：
     python tools/tray-patch/patch_tray.py [安装目录] [输出目录]
@@ -33,17 +34,20 @@ STATIC_MAP = {
     "E&xit": "&退出",
 }
 
-# (前缀码元, 原文, 生成替换后的码元)
+# 资源区（RT_MENU / RT_DIALOG）中的字符串：
+# (前缀码元, 英文原文含快捷键, 中文译文)
+# 注意：资源模板按原字符串长度定位后续字段，缩短后必须在原字符串槽位内补空格（0x0020）
+# 到原长度，不能补 NUL；补 NUL 会被菜单/对话框解析器当成额外空项，破坏资源结构。
 PREFIXED = [
-    ([0xFF78], "&Reload Script", lambda old: _u16("&重载脚本") + [0] * (len(old) - 5)),
-    ([0xFF79], "&Edit Script", lambda old: _u16("&编辑脚本") + [0] * (len(old) - 5)),
-    ([0xFF7A], "&Window Spy", lambda old: _u16("&窗口探测器") + [0] * (len(old) - 6)),
-    ([0xFF7B], "&Pause Script", lambda old: _u16("&暂停脚本") + [0] * (len(old) - 5)),
-    ([0xFF7C], "&Suspend Hotkeys", lambda old: _u16("&挂起热键") + [0] * (len(old) - 5)),
-    ([0x0080, 0xFF7D], "E&xit", lambda old: _u16("&退出") + [0] * (len(old) - 3)),
-    ([0x0090], "&Help", lambda old: _u16("&帮助") + [0] * (len(old) - 3)),
-    ([0xFFFF, 0x0080], "&Help", lambda old: _u16("&帮助") + [0] * (len(old) - 3)),
-    ([0xFFFF, 0x0080], "E&xitApp", lambda old: _u16("&退出") + [0, 0] + _u16("App")),
+    ([0xFF78], "&Reload Script\tCtrl+R", "&重载脚本\tCtrl+R"),
+    ([0xFF79], "&Edit Script\tCtrl+E", "&编辑脚本\tCtrl+E"),
+    ([0xFF7A], "&Window Spy", "&窗口探测器"),
+    ([0xFF7B], "&Pause Script\tPause", "&暂停脚本\tPause"),
+    ([0xFF7C], "&Suspend Hotkeys", "&挂起热键"),
+    ([0x0080, 0xFF7D], "E&xit (Terminate Script)", "&退出 (终止脚本)"),
+    ([0x0090], "&Help", "&帮助"),
+    ([0xFFFF, 0x0080], "&Help", "&帮助"),
+    ([0xFFFF, 0x0080], "E&xitApp", "&退出程序"),
 ]
 
 # (安装目录内相对路径, res/tray/patched 内文件名)
@@ -94,17 +98,25 @@ def patch(data: bytes) -> bytes:
     if replaced != 8:
         raise ValueError("静态表替换数量异常: %d（期望 8）" % replaced)
 
-    # 2) 带前缀码元的菜单模板 / 对话框按钮字符串
-    for prefix, old, builder in PREFIXED:
-        pat = prefix + _u16(old)
-        new_tail = builder(_u16(old))
+    # 2) 带前缀码元的菜单模板 / 对话框按钮字符串（原位替换，不足用空格补齐原槽位）
+    for prefix, old, new_s in PREFIXED:
+        old_units = _u16(old)
+        new_units = _u16(new_s)
+        if len(new_units) > len(old_units):
+            raise ValueError("译文过长: %s" % old)
+        new_tail = new_units + [0x20] * (len(old_units) - len(new_units))
+        pat = prefix + old_units
         pos = 0
+        matched = 0
         while True:
             k = _find_seq(units, pat, pos)
             if k < 0:
                 break
             units[k + len(prefix): k + len(prefix) + len(new_tail)] = new_tail
             pos = k + len(pat)
+            matched += 1
+        if matched != 1:
+            raise ValueError("资源串匹配数量异常: %r x%d（期望 1）" % (old, matched))
     return struct.pack("<%dH" % len(units), *units)
 
 

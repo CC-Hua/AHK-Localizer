@@ -21,9 +21,9 @@ using Microsoft.Win32;
 [assembly: AssemblyTitle("AutoHotkey一键汉化工具")]
 [assembly: AssemblyDescription("AutoHotkey 一键汉化工具（单文件零依赖版）")]
 [assembly: AssemblyProduct("AutoHotkey一键汉化工具")]
-[assembly: AssemblyVersion("2.0.35.0")]
-[assembly: AssemblyFileVersion("2.0.35.0")]
-[assembly: AssemblyInformationalVersion("v2.0.35")]
+[assembly: AssemblyVersion("2.0.36.0")]
+[assembly: AssemblyFileVersion("2.0.36.0")]
+[assembly: AssemblyInformationalVersion("v2.0.36")]
 
 namespace AhkLocalizer
 {
@@ -474,7 +474,7 @@ namespace AhkLocalizer
 
     internal class MainForm : Form
     {
-        private const string AppVersion = "v2.0.35";
+        private const string AppVersion = "v2.0.36";
         private static readonly string[] Markers = new string[]
         {
             @"UX\AutoHotkeyUX.exe", @"v2\AutoHotkey64.exe", @"Compiler\Ahk2Exe.exe",
@@ -1465,7 +1465,7 @@ namespace AhkLocalizer
                 "· 仅修改所选目录内的受控文件；备份保存在程序目录 backup\\ 下",
                 "",
                 "适配版本",
-                "· AutoHotkey v2.0.35（UX 启动器 / v2 主程序与 UIA / 32 位版 / 托盘菜单）",
+                "· AutoHotkey v2.0.36（UX 启动器 / v2 主程序与 UIA / 32 位版 / 托盘菜单）",
                 "· AutoHotkey v1.1.37.02（U64 / U32 / A32 及其 UIA 版托盘菜单）",
                 "· Compiler\\Ahk2Exe.exe 1.1.37.02a2（界面 + 托盘汉化）",
                 "· 17 个汉化脚本（7 个 ui-* GUI + 10 个安装/启动/关联脚本）",

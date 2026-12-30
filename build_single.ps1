@@ -6,7 +6,7 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $root = $PSScriptRoot
-if (-not $OutFile) { $OutFile = Join-Path $root 'dist\AutoHotkey汉化工具-v2.0.35.exe' }
+if (-not $OutFile) { $OutFile = Join-Path $root 'dist\AutoHotkey汉化工具-v2.0.36.exe' }
 
 $res = Join-Path $root 'res'
 $src = Join-Path $root 'src\Program.cs'

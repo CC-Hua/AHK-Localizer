@@ -4,7 +4,7 @@ Windows 桌面应用：把 AutoHotkey 安装目录里的 **GUI 界面脚本**、
 
 三个文件模块合并为单一页面、一套操作，一次备份 / 注入 / 回滚 / 校验同时处理全部 32 个受控文件，外加右键菜单汉化折叠。
 
-**单文件零依赖**：程序为单个 `AutoHotkey汉化工具-v2.0.35.exe`（C# WinForms / .NET Framework 4.8，Windows 11 系统自带），
+**单文件零依赖**：程序为单个 `AutoHotkey汉化工具-v2.0.36.exe`（C# WinForms / .NET Framework 4.8，Windows 11 系统自带），
 汉化资源全部内嵌在 exe 中，不需要 `_internal\`、Python 或任何 DLL；运行时只在 exe 同目录生成 `backup\` 备份目录。
 
 ## 功能特性
@@ -29,12 +29,12 @@ Windows 桌面应用：把 AutoHotkey 安装目录里的 **GUI 界面脚本**、
 
 ## 适配版本
 
-- AutoHotkey **v2.0.35**（UX 启动器 / v2 主程序与 UIA / 32 位版 / 托盘菜单）
+- AutoHotkey **v2.0.36**（UX 启动器 / v2 主程序与 UIA / 32 位版 / 托盘菜单）
 - `Compiler\Ahk2Exe.exe` **1.1.37.02a2**（界面 + 托盘汉化）
 - AutoHotkey **v1.1.37.02**（U64 / U32 / A32 及其 UIA 版托盘菜单）
 - 17 个汉化脚本（7 个 GUI + 10 个安装/启动/关联）；其他小版本未经逐一验证
-- 工具版本号与适配的 AutoHotkey 版本保持一致：**v2.0.35**
-- 帮助文档：v1 中文 CHM = **1.1.37.02**（与本机同版本）；v2 中文 CHM = **2.0.19**（社区翻译版，略滞后于 v2.0.35）
+- 工具版本号与适配的 AutoHotkey 版本保持一致：**v2.0.36**
+- 帮助文档：v1 中文 CHM = **1.1.37.02**（与本机同版本）；v2 中文 CHM = **2.0.19**（社区翻译版，略滞后于 v2.0.36）
 
 ## 目录结构
 
@@ -70,7 +70,7 @@ AHK_Localizer_App/
 
 ### 方式一：使用本地打包
 
-解压 `AHK-Localizer-v2.0.35.zip`，双击其中的 `AutoHotkey汉化工具-v2.0.35.exe` 即可运行（单文件，无需其他目录）；
+解压 `AHK-Localizer-v2.0.36.zip`，双击其中的 `AutoHotkey汉化工具-v2.0.36.exe` 即可运行（单文件，无需其他目录）；
 首次运行请先点 **[1 一键备份]**。
 
 ### 方式二：从源码构建
@@ -87,7 +87,7 @@ build.bat
 powershell -ExecutionPolicy Bypass -File build_single.ps1
 ```
 
-产物为单个文件 `dist\AutoHotkey汉化工具-v2.0.35.exe`（约 11.6 MB），`res\` 会打包为 ZIP 内嵌进 exe。
+产物为单个文件 `dist\AutoHotkey汉化工具-v2.0.36.exe`（约 11.6 MB），`res\` 会打包为 ZIP 内嵌进 exe。
 
 ## 使用流程
 
@@ -112,9 +112,10 @@ powershell -ExecutionPolicy Bypass -File build_single.ps1
 - `Ahk2Exe.exe` 是编译过的 AHK 脚本，运行时会解析内嵌脚本源码。对它的 GUI 汉化
   采用**官方源码翻译 + 重新编译**路线；直接做字符串池字节补丁会破坏脚本语法。
   可复现的汉化源码见 `tools/ahk2exe-build/`。
-- 其余 12 个 exe 为 UTF-16LE 菜单字符串的原地替换（字节数不超过原串，不足补 `0x00`），
-  文件大小不变；v2/UX 的补丁脚本见 `tools/tray-patch/patch_tray.py`（2.0.35 全部 6 个受控 exe 可一键重生成）。
-- 2.0.35 安装器升级时会把旧版本保留在 `v2.0.33\`（不纳入受控清单）；`v2\AutoHotkey.exe` 是指向
+- 其余 12 个 exe 为 UTF-16LE 菜单字符串的原地替换，文件大小不变：
+  `.rdata` 静态菜单表槽位不足补 `0x00`；`.rsrc` 的菜单/对话框模板槽位不足补空格 `0x20`，保持资源结构有效。
+  v2/UX 的补丁脚本见 `tools/tray-patch/patch_tray.py`（2.0.36 全部 6 个受控 exe 可一键重生成）。
+- 安装器升级时如保留旧版本目录（如 `v2.0.33\`）不纳入受控清单；`v2\AutoHotkey.exe` 是指向
   `v2\AutoHotkey64.exe` 的符号链接，两者补丁内容一致，备份/注入/回滚按内容读写、链接本身保持不变。
 - GUI 脚本中用作按钮名、配置值、菜单触发词的英文保留，以维持功能逻辑。
 - 帮助文档 CHM 为整文件替换：采用 AutoHotkey 官方社区（wyagd001）翻译的简体中文版，
